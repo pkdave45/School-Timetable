@@ -1,0 +1,268 @@
+<!-- ... existing code ... -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- Firebase Compat SDKs for Zero-Backend Real-Time Multi-Coordinator Sync -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <!-- EmailJS SDK for Optional 1-Click Direct Automated Emails -->
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+<!-- ... existing code ... -->
+        <!-- Primary Navigation Tabs -->
+        <nav class="flex flex-wrap items-center gap-1 bg-slate-800/95 p-1 rounded-xl border border-slate-700">
+          <button onclick="switchTab('timetable')" id="tab-timetable" class="tab-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 bg-indigo-600 text-white shadow">
+            <i data-lucide="calendar-days" class="w-3.5 h-3.5"></i> Master & Live Grid
+          </button>
+          <button onclick="switchTab('leaves')" id="tab-leaves" class="tab-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 text-slate-300 hover:text-white hover:bg-slate-700/60">
+            <i data-lucide="user-x" class="w-3.5 h-3.5"></i> Leave & Proxies
+            <span id="badge-unassigned" class="hidden ml-0.5 px-1.5 py-0.2 bg-rose-500 text-white text-[10px] rounded-full font-bold">0</span>
+          </button>
+          <button onclick="switchTab('recovery')" id="tab-recovery" class="tab-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 text-slate-300 hover:text-white hover:bg-slate-700/60">
+            <i data-lucide="repeat" class="w-3.5 h-3.5"></i> Swap & Makeup
+            <span id="badge-makeup" class="hidden ml-0.5 px-1.5 py-0.2 bg-amber-500 text-slate-950 text-[10px] rounded-full font-bold">0</span>
+          </button>
+          <button onclick="switchTab('events')" id="tab-events" class="tab-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 text-slate-300 hover:text-white hover:bg-slate-700/60">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Celebration / Event
+            <span id="badge-event-on" class="hidden ml-0.5 px-1.5 py-0.2 bg-fuchsia-500 text-white text-[10px] rounded-full font-bold">ON</span>
+          </button>
+          <button onclick="switchTab('altweek')" id="tab-altweek" class="tab-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 text-slate-300 hover:text-white hover:bg-slate-700/60">
+            <i data-lucide="git-branch" class="w-3.5 h-3.5"></i> Alt-Week (A/B)
+            <span id="badge-altweek" class="hidden ml-0.5 px-1.5 py-0.2 bg-cyan-500 text-slate-950 text-[10px] rounded-full font-bold">0</span>
+          </button>
+          <button onclick="switchTab('blocks')" id="tab-blocks" class="tab-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 text-slate-300 hover:text-white hover:bg-slate-700/60">
+            <i data-lucide="shield-alert" class="w-3.5 h-3.5"></i> Block & Timings
+          </button>
+          <button onclick="switchTab('import')" id="tab-import" class="tab-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 text-slate-300 hover:text-white hover:bg-slate-700/60">
+            <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i> Excel Import
+          </button>
+          <button onclick="switchTab('team')" id="tab-team" class="tab-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 text-slate-300 hover:text-white hover:bg-slate-700/60">
+            <i data-lucide="mail-check" class="w-3.5 h-3.5"></i> Cloud Sync & Email Alerts
+          </button>
+          <button onclick="switchTab('report')" id="tab-report" class="tab-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 text-slate-300 hover:text-white hover:bg-slate-700/60">
+            <i data-lucide="clipboard-list" class="w-3.5 h-3.5"></i> Daily Report
+          </button>
+        </nav>
+
+        <!-- Week Workspace, Parity Toggle, Cloud Pill, Lock Button & Max Daily Cap -->
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Cloud Sync Status Pill -->
+          <button onclick="switchTab('team')" id="cloud-status-pill" title="Configure Multi-Coordinator Cloud Sync & Coordinator Profile" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold flex items-center gap-1.5 transition">
+            <span id="cloud-status-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+            <span id="cloud-status-text" class="text-slate-200">Local Mode</span>
+          </button>
+
+          <!-- Lock & Publish Timetable Button -->
+          <button onclick="toggleDayLock()" id="header-lock-btn" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold shadow-xs flex items-center gap-1.5 transition">
+            <span id="header-lock-icon">🔓</span>
+            <span id="header-lock-label">Lock & Notify</span>
+          </button>
+
+          <!-- This Week vs Next Week (Week A / Week B) -->
+          <div class="flex items-center bg-slate-800 rounded-xl p-1 border border-slate-700">
+            <button onclick="setActiveWeek('thisWeek')" id="week-btn-thisWeek" class="px-2.5 py-1 rounded-lg text-xs font-bold transition bg-indigo-600 text-white">
+              This Week (<span id="label-this-parity">Week A</span>)
+            </button>
+            <button onclick="setActiveWeek('nextWeek')" id="week-btn-nextWeek" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition text-slate-300 hover:text-white">
+              Next Week (<span id="label-next-parity">Week B</span>)
+            </button>
+            <button onclick="flipWeekParity()" title="Flip whether This Week is Week A (Odd) or Week B (Even)" class="ml-1 px-2 py-1 rounded-lg bg-slate-700/80 hover:bg-slate-600 text-cyan-300 text-[11px] font-bold transition">
+              ⇄ Flip A/B
+            </button>
+          </div>
+
+          <!-- Configurable Max Daily Teaching Classes Cap -->
+          <div class="flex items-center gap-1.5 bg-slate-800 rounded-xl px-2.5 py-1.5 border border-slate-700" title="Maximum teaching classes per teacher per day (excludes Arrival, HRT & Breaks)">
+            <span class="text-[11px] font-bold text-amber-300">Cap: Max</span>
+            <input type="number" id="max-daily-cap-input" min="1" max="8" value="4" onchange="updateMaxDailyCap(this.value)" class="w-10 bg-slate-900 text-white text-xs font-extrabold text-center rounded-lg border border-slate-600 py-0.5 focus:outline-none focus:ring-2 focus:ring-amber-400">
+            <span class="text-[11px] font-semibold text-slate-300">/Day</span>
+          </div>
+
+          <button onclick="openResetModal()" title="Reset all dynamic changes back to Master Timetable" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-rose-900/70 text-slate-300 hover:text-rose-200 border border-slate-700 text-xs font-semibold transition">
+            Reset
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Locked & Published Banner (Appears when coordinator locks the day's schedule) -->
+    <div id="locked-day-banner" class="hidden bg-amber-500 text-slate-950 border-b border-amber-600 px-4 sm:px-6 py-2.5 no-print">
+      <div class="max-w-[1720px] mx-auto flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 text-xs sm:text-sm">
+          <span class="text-lg">🔒</span>
+          <div>
+            <strong id="locked-banner-title" class="font-extrabold">TIMETABLE LOCKED & PUBLISHED</strong>
+            <span id="locked-banner-meta" class="ml-2 font-semibold text-slate-900"></span>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="openEmailAlertModal()" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition">
+            <span>📧</span> Send Email Alert to Teachers
+          </button>
+          <button onclick="copyReportText()" class="px-3 py-1.5 rounded-xl bg-white/90 hover:bg-white text-slate-900 text-xs font-bold transition">
+            📋 Copy WhatsApp Notice
+          </button>
+          <button onclick="toggleDayLock()" class="px-3 py-1.5 rounded-xl bg-amber-700/30 hover:bg-amber-700/50 text-slate-950 border border-slate-900/20 text-xs font-extrabold transition">
+            🔓 Unlock to Edit
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Status Summary & Live Teacher Daily Load Audit Ribbon -->
+<!-- ... existing code ... -->
+      <!-- TAB 7: TEACHER-WISE EXCEL / CSV IMPORTER                            -->
+      <!-- =================================================================== -->
+      <section id="view-import" class="hidden space-y-6">
+<!-- ... existing code ... -->
+            <div id="import-preview-list" class="max-h-[420px] overflow-y-auto space-y-2 text-xs">
+              <div class="text-slate-400 italic py-8 text-center">No parsed Excel entries yet. Download the Sample .xlsx to see the exact format (including Week A / Week B tags).</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- TAB 8: MULTI-COORDINATOR CLOUD SYNC & TEACHER EMAIL ALERTS          -->
+      <!-- =================================================================== -->
+      <section id="view-team" class="hidden space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Left Column: Multi-Coordinator Cloud Sync & Backup -->
+          <div class="lg:col-span-5 space-y-5">
+            <!-- Coordinator Identity & Live Sync Card -->
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                    <span>☁️</span> Multi-Coordinator Live Sync (2–3 Staff)
+                  </h2>
+                  <p class="text-xs text-slate-500 mt-0.5">Connect a free Firebase Realtime Database so 2–3 coordinators see leaves, proxies, swaps & locks update live across phones and laptops.</p>
+                </div>
+                <span id="team-sync-badge" class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 text-[11px] font-extrabold shrink-0">Local Only</span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Your Coordinator Name</label>
+                  <input type="text" id="coord-name-input" placeholder="e.g., Coordinator 1 / Ms. Priya" onchange="saveTeamSettings()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold">
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">School Sync Room Code</label>
+                  <input type="text" id="sync-room-input" placeholder="e.g., SCHOOL-TT-2026" onchange="saveTeamSettings()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold uppercase">
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Firebase Realtime Database URL (Free Spark Plan)</label>
+                <input type="text" id="firebase-db-url-input" placeholder="https://your-school-tt-default-rtdb.firebaseio.com" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono">
+                <p class="text-[11px] text-slate-500 mt-1">
+                  Quick 1-minute setup: Go to <strong>console.firebase.google.com</strong> → Create Project → <strong>Build → Realtime Database</strong> → Start in Test Mode → Copy the <code>https://...firebaseio.com</code> URL above and click Connect!
+                </p>
+              </div>
+
+              <div class="flex flex-wrap gap-2">
+                <button onclick="connectFirebaseSync()" class="flex-1 py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-xs transition">
+                  🔗 Connect Live Cloud Sync
+                </button>
+                <button onclick="disconnectFirebaseSync()" class="py-2.5 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl">
+                  Disconnect
+                </button>
+              </div>
+              <div id="last-sync-meta" class="text-[11px] text-slate-500 font-medium"></div>
+            </div>
+
+            <!-- Offline / Instant File Backup & Share -->
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-3">
+              <h3 class="text-sm font-bold text-slate-900">Instant File Backup / Manual Sync (JSON)</h3>
+              <p class="text-xs text-slate-500">Export the entire live timetable state to share via WhatsApp/Drive, or load a coordinator's backup file.</p>
+              <div class="flex flex-wrap gap-2">
+                <button onclick="exportStateJson()" class="flex-1 py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold">
+                  ⬇ Download Live Backup (.json)
+                </button>
+                <button onclick="document.getElementById('import-json-input').click()" class="flex-1 py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-bold">
+                  ⬆ Load Backup (.json)
+                </button>
+                <input type="file" id="import-json-input" accept=".json" onchange="importStateJson(event)" class="hidden">
+              </div>
+            </div>
+
+            <!-- Bookmarked App URL & EmailJS Config -->
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-3">
+              <h3 class="text-sm font-bold text-slate-900">Live App Link & Automated EmailJS (Optional)</h3>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Bookmarked GitHub Pages App URL (Included in Teacher Emails)</label>
+                <input type="text" id="public-app-url-input" onchange="saveTeamSettings()" placeholder="https://yourusername.github.io/school-timetable/" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono">
+              </div>
+              <div class="pt-2 border-t border-slate-100 space-y-2">
+                <div class="text-xs font-bold text-slate-700">Optional: EmailJS Credentials (For 1-Click Direct Background Sending)</div>
+                <div class="grid grid-cols-3 gap-2">
+                  <input type="text" id="emailjs-service-input" onchange="saveTeamSettings()" placeholder="Service ID" class="bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-mono">
+                  <input type="text" id="emailjs-template-input" onchange="saveTeamSettings()" placeholder="Template ID" class="bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-mono">
+                  <input type="text" id="emailjs-pubkey-input" onchange="saveTeamSettings()" placeholder="Public Key" class="bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-mono">
+                </div>
+                <p class="text-[11px] text-slate-500">Leave blank to use the built-in <strong>Zero-Setup Gmail / Default Mail App Launcher</strong> (works immediately with no API keys).</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column: Teacher Email Directory & Notification Dispatcher -->
+          <div class="lg:col-span-7 bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+              <div>
+                <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                  <span>📧</span> Teacher Email Directory & Lock Notifications
+                </h2>
+                <p class="text-xs text-slate-500 mt-0.5">Add staff email addresses once; saved automatically. Send alerts whenever changes are locked.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button onclick="toggleBulkEmailPaste()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold">
+                  Bulk Paste Emails
+                </button>
+                <button onclick="openEmailAlertModal()" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-xs">
+                  📨 Compose & Send Email Alert
+                </button>
+              </div>
+            </div>
+
+            <!-- Bulk Paste Box -->
+            <div id="bulk-email-paste-box" class="hidden p-3.5 rounded-xl bg-slate-50 border border-slate-300 space-y-2">
+              <div class="text-xs font-bold text-slate-800">Paste "Teacher Name, email@school.edu" (one per line):</div>
+              <textarea id="bulk-email-textarea" rows="4" placeholder="Parul, parul@yourschool.edu&#10;Sebastina, sebastina@yourschool.edu&#10;Rehana, rehana@yourschool.edu" class="w-full bg-white border border-slate-300 rounded-xl p-2 text-xs font-mono"></textarea>
+              <div class="flex justify-end gap-2">
+                <button onclick="toggleBulkEmailPaste()" class="px-3 py-1 rounded-lg text-xs text-slate-600">Cancel</button>
+                <button onclick="applyBulkTeacherEmails()" class="px-3 py-1 rounded-lg bg-indigo-600 text-white text-xs font-bold">Save Bulk Emails</button>
+              </div>
+            </div>
+
+            <!-- Search Filter for Directory -->
+            <div class="flex items-center justify-between gap-2">
+              <input type="text" id="teacher-dir-search" oninput="renderTeamAndEmailView()" placeholder="Filter teacher directory..." class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-xs w-64 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <span id="teacher-email-stats" class="text-xs font-semibold text-slate-600">0 / 0 emails configured</span>
+            </div>
+
+            <div id="teacher-email-directory-list" class="grid grid-cols-1 md:grid-cols-2 gap-2.5 max-h-[520px] overflow-y-auto custom-scrollbar pr-1"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- TAB 9: DAILY REPORT & WHATSAPP EXPORT                               -->
+      <!-- =================================================================== -->
+      <section id="view-report" class="hidden space-y-4">
+<!-- ... existing code ... -->
+  <!-- Manual Override Confirmation Modal (For > Max 4/Day Cap) -->
+  <div id="override-cap-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-xs z-50 hidden items-center justify-center p-4 no-print">
+<!-- ... existing code ... -->
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeOverrideCapModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Cancel</button>
+        <button id="override-cap-confirm-btn" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold">Force Override Limit</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Email Notification Launcher Modal (Triggered on Lock & Notify or Send Email Alert) -->
+  <div id="email-alert-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-xs z-50 hidden items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-2xl w-full overflow-hidden">
+      <div class="px-5 py-4 bg-indigo-950 text-white flex items-center justify-between">
+        <div>
+          <span class="px-2 py
