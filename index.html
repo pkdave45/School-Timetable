@@ -49,13 +49,18 @@
             TT
           </div>
           <div>
-            <h1 class="text-base sm:text-lg font-bold tracking-tight leading-tight">Dynamic School Timetable & Proxy Manager</h1>
-            <p class="text-[11px] text-slate-400">Max 4 Classes/Day • Visual Swap Grid • Week A/B • Event Builder • Live Sync & Email Alerts</p>
+            <div class="flex items-center gap-2">
+              <h1 class="text-base sm:text-lg font-bold tracking-tight leading-tight">School Live Timetable</h1>
+              <span id="mode-status-pill" class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[10px] font-bold uppercase tracking-wider">
+                Teacher View
+              </span>
+            </div>
+            <p id="header-subtitle" class="text-[11px] text-slate-400">Live Daily Class & Teacher Schedule • Read-Only Mode</p>
           </div>
         </div>
 
-        <!-- Primary Navigation Tabs -->
-        <nav class="flex flex-wrap items-center gap-1 bg-slate-800/95 p-1 rounded-xl border border-slate-700">
+        <!-- Primary Navigation Tabs (Hidden in Teacher View Mode; Shown in Coordinator Edit Mode) -->
+        <nav id="coordinator-nav-tabs" class="hidden flex-wrap items-center gap-1 bg-slate-800/95 p-1 rounded-xl border border-slate-700">
           <button onclick="switchTab('timetable')" id="tab-timetable" class="tab-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 bg-indigo-600 text-white shadow">
             📅 Master & Live Grid
           </button>
@@ -86,8 +91,9 @@
           </button>
         </nav>
 
-        <!-- Week Workspace, Parity Toggle, Max Daily Cap, Lock & Reset -->
+        <!-- Top Right Controls: Week Switcher + Coordinator Edit Toggle -->
         <div class="flex flex-wrap items-center gap-2">
+          <!-- Week Workspace Switcher (Always visible so teachers can view This Week / Next Week) -->
           <div class="flex items-center bg-slate-800 rounded-xl p-1 border border-slate-700">
             <button onclick="setActiveWeek('thisWeek')" id="week-btn-thisWeek" class="px-2.5 py-1 rounded-lg text-xs font-bold transition bg-indigo-600 text-white">
               This Week (<span id="label-this-parity">Week A</span>)
@@ -95,30 +101,37 @@
             <button onclick="setActiveWeek('nextWeek')" id="week-btn-nextWeek" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition text-slate-300 hover:text-white">
               Next Week (<span id="label-next-parity">Week B</span>)
             </button>
-            <button onclick="flipWeekParity()" title="Flip Week A (Odd) / Week B (Even)" class="ml-1 px-2 py-1 rounded-lg bg-slate-700/80 hover:bg-slate-600 text-cyan-300 text-[11px] font-bold transition">
+            <button onclick="flipWeekParity()" id="parity-flip-btn" title="Flip Week A (Odd) / Week B (Even)" class="hidden ml-1 px-2 py-1 rounded-lg bg-slate-700/80 hover:bg-slate-600 text-cyan-300 text-[11px] font-bold transition">
               ⇄ A/B
             </button>
           </div>
 
-          <div class="flex items-center gap-1 bg-slate-800 rounded-xl px-2.5 py-1.5 border border-slate-700" title="Maximum teaching classes per teacher per day (excludes Arrival, HRT & Breaks)">
-            <span class="text-[11px] font-bold text-amber-300">Max</span>
-            <input type="number" id="max-daily-cap-input" min="1" max="8" value="4" onchange="updateMaxDailyCap(this.value)" class="w-9 bg-slate-900 text-white text-xs font-extrabold text-center rounded-lg border border-slate-600 py-0.5 focus:outline-none focus:ring-2 focus:ring-amber-400">
-            <span class="text-[11px] font-semibold text-slate-300">/Day</span>
+          <!-- Coordinator-Only Controls (Max Cap, Lock, Reset) -->
+          <div id="coordinator-header-tools" class="hidden flex-wrap items-center gap-2">
+            <div class="flex items-center gap-1 bg-slate-800 rounded-xl px-2.5 py-1.5 border border-slate-700" title="Maximum teaching classes per teacher per day (excludes Arrival, HRT & Breaks)">
+              <span class="text-[11px] font-bold text-amber-300">Max</span>
+              <input type="number" id="max-daily-cap-input" min="1" max="8" value="4" onchange="updateMaxDailyCap(this.value)" class="w-9 bg-slate-900 text-white text-xs font-extrabold text-center rounded-lg border border-slate-600 py-0.5 focus:outline-none focus:ring-2 focus:ring-amber-400">
+              <span class="text-[11px] font-semibold text-slate-300">/Day</span>
+            </div>
+
+            <button onclick="toggleCoordinatorLock()" id="lock-toggle-btn" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold shadow transition flex items-center gap-1.5">
+              🔓 Unlocked
+            </button>
+
+            <button onclick="openResetModal()" title="Reset all dynamic changes back to Master Timetable" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-rose-900/70 text-slate-300 hover:text-rose-200 border border-slate-700 text-xs font-semibold transition">
+              Reset
+            </button>
           </div>
 
-          <!-- Coordinator Lock & Publish Button -->
-          <button onclick="toggleCoordinatorLock()" id="lock-toggle-btn" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold shadow transition flex items-center gap-1.5">
-            🔓 Unlocked
-          </button>
-
-          <button onclick="openResetModal()" title="Reset all dynamic changes back to Master Timetable" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-rose-900/70 text-slate-300 hover:text-rose-200 border border-slate-700 text-xs font-semibold transition">
-            Reset
+          <!-- Prominent View Mode vs. Coordinator Edit Mode Toggle -->
+          <button onclick="toggleAppMode()" id="app-mode-toggle-btn" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold shadow-md border border-indigo-400/50 transition flex items-center gap-1.5">
+            ✏️ Coordinator Edit Mode
           </button>
         </div>
       </div>
     </header>
 
-    <!-- Coordinator Lock Banner (Shown when Locked & Published) -->
+    <!-- Coordinator Lock Banner (Shown only in Edit Mode when Locked & Published) -->
     <div id="coordinator-lock-banner" class="hidden bg-amber-500 text-slate-950 px-4 sm:px-6 py-2.5 border-b border-amber-600 no-print">
       <div class="max-w-[1740px] mx-auto flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
         <div class="flex items-center gap-2">
@@ -139,8 +152,8 @@
       </div>
     </div>
 
-    <!-- Status Summary & Live Teacher Daily Load Audit Ribbon -->
-    <div class="bg-white border-b border-slate-200 no-print">
+    <!-- Coordinator Status Summary & Live Teacher Daily Load Audit Ribbon (Hidden in Teacher View Mode) -->
+    <div id="coordinator-status-ribbon" class="hidden bg-white border-b border-slate-200 no-print">
       <div class="max-w-[1740px] mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-3 text-xs">
         <div class="flex flex-wrap items-center gap-3.5">
           <div class="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-cyan-50 border border-cyan-200 text-cyan-900 font-bold">
@@ -204,12 +217,13 @@
     </div>
 
     <!-- Main Workspace -->
-    <main class="flex-1 max-w-[1740px] w-full mx-auto px-4 sm:px-6 py-5">
+    <main class="flex-1 max-w-[1740px] w-full mx-auto px-4 sm:px-6 py-4">
 
       <!-- =================================================================== -->
-      <!-- TAB 1: MASTER & LIVE TIMETABLE GRID                                 -->
+      <!-- TAB 1: MASTER & LIVE TIMETABLE GRID (HOME PAGE)                     -->
       <!-- =================================================================== -->
-      <section id="view-timetable" class="space-y-4">
+      <section id="view-timetable" class="space-y-3.5">
+        <!-- Event Banner -->
         <div id="event-active-banner" class="hidden bg-gradient-to-r from-fuchsia-600 to-indigo-600 text-white p-3.5 rounded-2xl shadow-sm flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-2.5">
             <span class="text-xl">🎉</span>
@@ -218,15 +232,16 @@
               <div class="text-xs text-fuchsia-100" id="event-banner-desc">Core academic classes prioritized; displaced subjects queued for recovery.</div>
             </div>
           </div>
-          <div class="flex items-center gap-2">
+          <div id="event-banner-actions" class="hidden items-center gap-2">
             <button onclick="switchTab('events')" class="px-3 py-1.5 rounded-xl bg-white/20 hover:bg-white/30 text-white text-xs font-bold transition">Configure Event</button>
             <button onclick="clearEventForDay()" class="px-3 py-1.5 rounded-xl bg-slate-900/40 hover:bg-slate-900/60 text-white text-xs font-bold transition">End Event</button>
           </div>
         </div>
 
-        <!-- Day Switcher, View Mode, Search & Legend Bar -->
-        <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3">
-          <div class="flex flex-wrap items-center gap-2.5">
+        <!-- Day Switcher, View Mode, Search, Zoom Controls & Legend Bar -->
+        <div class="bg-white p-3 rounded-2xl shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-2.5">
+          <div class="flex flex-wrap items-center gap-2">
+            <!-- Day Switcher -->
             <div class="flex rounded-xl bg-slate-100 p-1 border border-slate-200">
               <button onclick="changeDay('Monday')" id="day-btn-Monday" class="day-switch-btn px-2.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow-xs transition">Mon</button>
               <button onclick="changeDay('Tuesday')" id="day-btn-Tuesday" class="day-switch-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">Tue</button>
@@ -235,26 +250,45 @@
               <button onclick="changeDay('Friday')" id="day-btn-Friday" class="day-switch-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">Fri</button>
             </div>
 
+            <!-- Filter Mode -->
             <div class="flex rounded-xl bg-slate-100 p-1 border border-slate-200">
-              <button onclick="setFilterMode('all')" id="filter-btn-all" class="filter-mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm transition">
+              <button onclick="setFilterMode('all')" id="filter-btn-all" class="filter-mode-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm transition">
                 All Classes (20)
               </button>
-              <button onclick="setFilterMode('class')" id="filter-btn-class" class="filter-mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">
+              <button onclick="setFilterMode('class')" id="filter-btn-class" class="filter-mode-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">
                 Single Class
               </button>
-              <button onclick="setFilterMode('teacher')" id="filter-btn-teacher" class="filter-mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">
-                Teacher Schedule
+              <button onclick="setFilterMode('teacher')" id="filter-btn-teacher" class="filter-mode-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">
+                My / Teacher Schedule
               </button>
             </div>
 
             <div id="filter-secondary-wrap" class="hidden">
-              <select id="filter-secondary-select" class="bg-slate-50 border border-slate-300 text-slate-800 text-xs font-semibold rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <select id="filter-secondary-select" class="bg-slate-50 border border-slate-300 text-slate-800 text-xs font-semibold rounded-xl px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-500">
               </select>
             </div>
 
+            <!-- Search Input -->
             <div class="relative">
-              <input type="text" id="timetable-search" oninput="renderTimetable()" placeholder="Search / highlight teacher or subject..." class="pl-8 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 w-48 sm:w-60">
+              <input type="text" id="timetable-search" oninput="renderTimetable()" placeholder="Highlight teacher or subject..." class="pl-8 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 w-44 sm:w-52">
               <span class="absolute left-2.5 top-2 text-slate-400 text-xs">🔍</span>
+            </div>
+
+            <!-- Zoom In / Out / Fit Controls -->
+            <div class="flex items-center bg-slate-100 rounded-xl p-1 border border-slate-200" title="Zoom Timetable Grid (Ctrl + / Ctrl -)">
+              <button onclick="changeGridZoom(-10)" class="px-2 py-1 rounded-lg bg-white hover:bg-indigo-50 text-slate-800 font-extrabold text-xs border border-slate-200 shadow-2xs transition" title="Zoom Out (-10%)">
+                −
+              </button>
+              <span id="grid-zoom-label" class="px-2 text-[11px] font-extrabold text-slate-700 min-w-[44px] text-center">100%</span>
+              <button onclick="changeGridZoom(10)" class="px-2 py-1 rounded-lg bg-white hover:bg-indigo-50 text-slate-800 font-extrabold text-xs border border-slate-200 shadow-2xs transition" title="Zoom In (+10%)">
+                +
+              </button>
+              <button onclick="setGridZoom(70)" class="ml-1 px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 font-bold text-[11px] border border-indigo-200 transition" title="Compact 70% view to fit all 20 classes">
+                All 20
+              </button>
+              <button onclick="setGridZoom(100)" class="ml-1 px-2 py-1 rounded-lg bg-white hover:bg-slate-50 text-slate-700 font-semibold text-[11px] border border-slate-200 transition" title="Reset Zoom to 100%">
+                Fit 100%
+              </button>
             </div>
           </div>
 
@@ -265,9 +299,9 @@
             <span class="px-2 py-0.5 rounded-md bg-sky-50 text-sky-800 border border-sky-300">Swapped ⇄</span>
             <span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-800 border border-indigo-300">Makeup +</span>
             <span class="px-2 py-0.5 rounded-md bg-cyan-50 text-cyan-800 border border-cyan-300 font-semibold">Alt-Week A/B</span>
-            <span class="px-2 py-0.5 rounded-md bg-rose-50 text-rose-800 border border-rose-300">Needs Proxy</span>
+            <span class="px-2 py-0.5 rounded-md bg-rose-50 text-rose-800 border border-rose-300">Leave</span>
             <span class="px-2 py-0.5 rounded-md bg-purple-50 text-purple-800 border border-purple-300">Blocked</span>
-            <span class="px-2 py-0.5 rounded-md bg-fuchsia-50 text-fuchsia-800 border border-fuchsia-300">Celebration</span>
+            <span class="px-2 py-0.5 rounded-md bg-fuchsia-50 text-fuchsia-800 border border-fuchsia-300">Event</span>
           </div>
         </div>
 
@@ -754,7 +788,6 @@
       <!-- =================================================================== -->
       <section id="view-report" class="hidden space-y-6">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <!-- Left Column: Multi-Coordinator Live Cloud Sync + Teacher Email Directory -->
           <div class="lg:col-span-5 space-y-6 no-print">
             <!-- Live Cloud Sync (Firebase RTDB REST API) -->
             <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-3.5">
@@ -823,7 +856,6 @@
             </div>
           </div>
 
-          <!-- Right Column: Formatted Noticeboard & WhatsApp Report -->
           <div class="lg:col-span-7 bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
             <div class="flex flex-wrap items-center justify-between gap-4 pb-4 mb-5 border-b border-slate-200 no-print">
               <div>
@@ -848,7 +880,7 @@
   </div>
 
   <!-- ======================================================================= -->
-  <!-- 5-TAB PERIOD ACTION MODAL (Click Any Cell on Live Grid)                 -->
+  <!-- 5-TAB PERIOD ACTION MODAL (Click Any Cell in Coordinator Edit Mode)     -->
   <!-- ======================================================================= -->
   <div id="cell-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4 no-print">
     <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-xl w-full overflow-hidden">
@@ -1236,7 +1268,7 @@
     // =========================================================================
     // 2. APPLICATION STATE, PERSISTENCE & LIVE CLOUD SYNC (FIREBASE REST API)
     // =========================================================================
-    const STORAGE_KEY = "school_timetable_manager_v5_complete";
+    const STORAGE_KEY = "school_timetable_manager_v6_view_zoom";
 
     function createEmptyWeekData() {
       const days = {};
@@ -1256,6 +1288,8 @@
     }
 
     let state = {
+      isEditMode: false, // Defaults to clean Teacher View Mode on Home Page
+      gridZoom: 100,     // 55% to 130% zoom scale
       activeWeek: "thisWeek",
       thisWeekParity: "A",
       currentDay: "Monday",
@@ -1305,6 +1339,9 @@
           const parsed = JSON.parse(saved);
           if (parsed && parsed.weeks) {
             state = { ...state, ...parsed };
+            // Always start cleanly in Teacher View Mode when opening the home link
+            state.isEditMode = false;
+            state.activeTab = "timetable";
           }
         }
       } catch (e) {
@@ -1325,7 +1362,39 @@
       }
     }
 
+    // Toggle between Clean Teacher View Mode and Full Coordinator Edit Mode
+    function toggleAppMode() {
+      state.isEditMode = !state.isEditMode;
+      if (!state.isEditMode) {
+        state.activeTab = "timetable";
+      }
+      renderAll();
+      showToast(
+        state.isEditMode
+          ? "Switched to Coordinator Edit Mode — Teacher Load Audit & all tools unlocked."
+          : "Switched to Clean Teacher View Mode (Read-Only).",
+        "info"
+      );
+    }
+
+    // Timetable Grid Zoom In / Out / Fit
+    function changeGridZoom(delta) {
+      setGridZoom((state.gridZoom || 100) + delta);
+    }
+
+    function setGridZoom(pct) {
+      const clamped = Math.max(55, Math.min(130, pct));
+      state.gridZoom = clamped;
+      const lbl = document.getElementById("grid-zoom-label");
+      if (lbl) lbl.textContent = clamped + "%";
+      renderTimetable();
+    }
+
     function checkLockBeforeEdit() {
+      if (!state.isEditMode) {
+        showToast("You are in Teacher View Mode. Click 'Coordinator Edit Mode' at top right to make changes.", "info");
+        return false;
+      }
       if (state.isLocked) {
         showToast("Timetable is LOCKED & PUBLISHED. Click 'Unlock to Edit' first.", "warning");
         return false;
@@ -1334,6 +1403,7 @@
     }
 
     function toggleCoordinatorLock() {
+      if (!state.isEditMode) return;
       state.isLocked = !state.isLocked;
       saveState();
       renderAll();
@@ -1344,7 +1414,7 @@
       }
     }
 
-    // Native Fetch Firebase Realtime Database Sync (No External SDK Errors!)
+    // Native Fetch Firebase Realtime Database Sync
     async function pushStateToFirebase() {
       const cfg = state.cloudConfig;
       if (!cfg || !cfg.connected || !cfg.url) return;
@@ -1817,7 +1887,7 @@
     }
 
     // =========================================================================
-    // 4. NAVIGATION, WEEK PARITY, MAX CAP & DAILY LOAD AUDIT BAR
+    // 4. NAVIGATION, MODE VISIBILITY, WEEK PARITY & DAILY LOAD AUDIT BAR
     // =========================================================================
     function showToast(msg, type = "info") {
       const container = document.getElementById("toast-container");
@@ -1875,6 +1945,9 @@
     }
 
     function switchTab(tabId) {
+      if (!state.isEditMode && tabId !== "timetable") {
+        state.isEditMode = true;
+      }
       state.activeTab = tabId;
       document.querySelectorAll(".tab-btn").forEach(btn => {
         btn.classList.remove("bg-indigo-600", "text-white", "shadow");
@@ -1906,14 +1979,65 @@
       const dayData = getCurrentDayData(weekKey, day);
       const parity = getActiveParity();
       const cap = state.maxClassesPerDay;
+      const isEdit = state.isEditMode;
 
-      // Lock state UI
+      // Mode Toggle & Coordinator-Only Chrome Visibility
+      const navTabs = document.getElementById("coordinator-nav-tabs");
+      const headerTools = document.getElementById("coordinator-header-tools");
+      const statusRibbon = document.getElementById("coordinator-status-ribbon");
+      const parityFlipBtn = document.getElementById("parity-flip-btn");
+      const modeToggleBtn = document.getElementById("app-mode-toggle-btn");
+      const modePill = document.getElementById("mode-status-pill");
+      const headerSub = document.getElementById("header-subtitle");
+      const evBannerActions = document.getElementById("event-banner-actions");
+
+      if (isEdit) {
+        navTabs.classList.remove("hidden");
+        navTabs.classList.add("flex");
+        headerTools.classList.remove("hidden");
+        headerTools.classList.add("flex");
+        statusRibbon.classList.remove("hidden");
+        parityFlipBtn.classList.remove("hidden");
+        if (evBannerActions) {
+          evBannerActions.classList.remove("hidden");
+          evBannerActions.classList.add("flex");
+        }
+        modeToggleBtn.className = "px-3.5 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-extrabold shadow-md border border-slate-500 transition flex items-center gap-1.5";
+        modeToggleBtn.textContent = "👁️ Exit to Teacher View";
+        modePill.className = "px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[10px] font-bold uppercase tracking-wider";
+        modePill.textContent = "Coordinator Edit Mode";
+        headerSub.textContent = "Max 4 Classes/Day • Visual Swap Grid • Week A/B • Event Builder • Live Sync & Email";
+      } else {
+        navTabs.classList.add("hidden");
+        navTabs.classList.remove("flex");
+        headerTools.classList.add("hidden");
+        headerTools.classList.remove("flex");
+        statusRibbon.classList.add("hidden");
+        parityFlipBtn.classList.add("hidden");
+        if (evBannerActions) {
+          evBannerActions.classList.add("hidden");
+          evBannerActions.classList.remove("flex");
+        }
+        modeToggleBtn.className = "px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold shadow-md border border-indigo-400/50 transition flex items-center gap-1.5";
+        modeToggleBtn.textContent = "✏️ Coordinator Edit Mode";
+        modePill.className = "px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[10px] font-bold uppercase tracking-wider";
+        modePill.textContent = `Teacher View • Week ${parity}`;
+        headerSub.textContent = `${day} Live Daily Schedule • Click 'Coordinator Edit Mode' to manage proxies, swaps & leaves`;
+
+        // Ensure view-timetable is visible in Teacher View Mode
+        ["timetable", "leaves", "recovery", "events", "altweek", "blocks", "import", "report"].forEach(id => {
+          const sec = document.getElementById(`view-${id}`);
+          if (sec) sec.classList.toggle("hidden", id !== "timetable");
+        });
+      }
+
+      // Lock state UI (only shown in Edit Mode)
       const lockBtn = document.getElementById("lock-toggle-btn");
       const lockBanner = document.getElementById("coordinator-lock-banner");
       if (state.isLocked) {
         lockBtn.className = "px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold shadow transition flex items-center gap-1.5";
         lockBtn.textContent = "🔒 Locked";
-        lockBanner.classList.remove("hidden");
+        lockBanner.classList.toggle("hidden", !isEdit);
       } else {
         lockBtn.className = "px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold shadow transition flex items-center gap-1.5";
         lockBtn.textContent = "🔓 Unlocked";
@@ -1942,6 +2066,9 @@
       const capInput = document.getElementById("max-daily-cap-input");
       if (capInput) capInput.value = cap;
       document.querySelectorAll(".cap-val").forEach(el => el.textContent = cap);
+
+      const zoomLbl = document.getElementById("grid-zoom-label");
+      if (zoomLbl) zoomLbl.textContent = (state.gridZoom || 100) + "%";
 
       document.querySelectorAll(".day-switch-btn").forEach(btn => {
         btn.classList.remove("bg-indigo-600", "text-white", "shadow-xs", "font-bold");
@@ -1999,39 +2126,41 @@
       const bEv = document.getElementById("badge-event-on");
       bEv.classList.toggle("hidden", !dayData.eventConfig);
 
-      // Render Teacher Daily Load Audit Strip
-      const teachers = getAllUniqueTeachers();
-      let overCount = 0;
-      const auditHtml = teachers.map(t => {
-        const onFullLeave = dayData.leaves.some(l => l.teacher === t && l.scope === "full");
-        if (onFullLeave) {
-          return `<button onclick="inspectTeacherFromAudit('${t}')" class="px-2 py-0.5 rounded-md text-[11px] bg-rose-50 text-rose-700 border border-rose-200 line-through opacity-75">${t}: Leave</button>`;
-        }
-        const load = getTeacherDailyWorkload(weekKey, day, t);
-        if (load > cap) overCount++;
-        let pillStyle = "bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100";
-        let statusTag = `${load}/${cap}`;
-        if (load === cap) {
-          pillStyle = "bg-amber-50 text-amber-900 border-amber-300 font-bold hover:bg-amber-100";
-          statusTag = `${load}/${cap} MAX`;
-        } else if (load > cap) {
-          pillStyle = "bg-rose-100 text-rose-900 border-rose-400 font-extrabold hover:bg-rose-200";
-          statusTag = `${load}/${cap} OVER`;
-        }
-        return `<button onclick="inspectTeacherFromAudit('${t}')" class="px-2 py-0.5 rounded-md text-[11px] border transition ${pillStyle}">${t}: <strong>${statusTag}</strong></button>`;
-      }).join("");
-      document.getElementById("teacher-load-audit-chips").innerHTML = auditHtml;
+      // Render Teacher Daily Load Audit Strip (Visible in Coordinator Edit Mode)
+      if (isEdit) {
+        const teachers = getAllUniqueTeachers();
+        let overCount = 0;
+        const auditHtml = teachers.map(t => {
+          const onFullLeave = dayData.leaves.some(l => l.teacher === t && l.scope === "full");
+          if (onFullLeave) {
+            return `<button onclick="inspectTeacherFromAudit('${t}')" class="px-2 py-0.5 rounded-md text-[11px] bg-rose-50 text-rose-700 border border-rose-200 line-through opacity-75">${t}: Leave</button>`;
+          }
+          const load = getTeacherDailyWorkload(weekKey, day, t);
+          if (load > cap) overCount++;
+          let pillStyle = "bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100";
+          let statusTag = `${load}/${cap}`;
+          if (load === cap) {
+            pillStyle = "bg-amber-50 text-amber-900 border-amber-300 font-bold hover:bg-amber-100";
+            statusTag = `${load}/${cap} MAX`;
+          } else if (load > cap) {
+            pillStyle = "bg-rose-100 text-rose-900 border-rose-400 font-extrabold hover:bg-rose-200";
+            statusTag = `${load}/${cap} OVER`;
+          }
+          return `<button onclick="inspectTeacherFromAudit('${t}')" class="px-2 py-0.5 rounded-md text-[11px] border transition ${pillStyle}">${t}: <strong>${statusTag}</strong></button>`;
+        }).join("");
+        document.getElementById("teacher-load-audit-chips").innerHTML = auditHtml;
 
-      const overBadge = document.getElementById("audit-over-badge");
-      overBadge.textContent = `${overCount} OVER`;
-      overBadge.classList.toggle("hidden", overCount === 0);
+        const overBadge = document.getElementById("audit-over-badge");
+        overBadge.textContent = `${overCount} OVER`;
+        overBadge.classList.toggle("hidden", overCount === 0);
+      }
 
       const evBanner = document.getElementById("event-active-banner");
       if (dayData.eventConfig) {
         evBanner.classList.remove("hidden");
         document.getElementById("event-banner-title").textContent = `🎉 ${dayData.eventConfig.name} (${day})`;
         document.getElementById("event-banner-desc").textContent = dayData.eventConfig.scope === "all"
-          ? "Active for Whole School • Core Tier-1 academics prioritized & displaced lessons queued."
+          ? "Active for Whole School • Core Tier-1 academics prioritized."
           : `Active for Classes: ${dayData.eventConfig.classIds.join(", ")} • Non-participating classes follow standard schedule.`;
       } else {
         evBanner.classList.add("hidden");
@@ -2044,7 +2173,7 @@
     }
 
     // =========================================================================
-    // 5. LIVE TIMETABLE GRID RENDERING
+    // 5. LIVE TIMETABLE GRID RENDERING (WITH ZOOM IN / OUT SUPPORT)
     // =========================================================================
     function setFilterMode(mode) {
       state.filterMode = mode;
@@ -2090,12 +2219,23 @@
       return "bg-slate-50 text-slate-800 border-slate-200";
     }
 
+    function handleGridCellClick(slotId, classId) {
+      if (!state.isEditMode) {
+        showToast("Read-Only Teacher View. Click 'Coordinator Edit Mode' at top right to modify periods.", "info");
+        return;
+      }
+      openCellModal(slotId, classId);
+    }
+
     function renderTimetable() {
       const container = document.getElementById("timetable-container");
       const weekKey = state.activeWeek;
       const day = state.currentDay;
       const dayData = getCurrentDayData(weekKey, day);
       const searchQuery = (document.getElementById("timetable-search")?.value || "").trim().toLowerCase();
+      const zoomPct = state.gridZoom || 100;
+      const zoomScale = zoomPct / 100;
+      const isEdit = state.isEditMode;
 
       if (state.filterMode === "teacher") {
         renderSingleTeacherTimetable(container, weekKey, day, state.selectedTeacher);
@@ -2106,16 +2246,18 @@
         ? CLASSES.filter(c => c.id === state.selectedClassId)
         : CLASSES;
 
-      let html = `<div class="overflow-x-auto custom-scrollbar max-h-[72vh]">
+      // Apply clean CSS zoom so sticky headers and scrollbars scale naturally
+      let html = `<div class="overflow-auto custom-scrollbar max-h-[78vh]">
+        <div style="zoom: ${zoomScale};">
         <table class="w-full border-collapse text-left">
           <thead class="sticky top-0 z-20 bg-slate-900 text-white text-xs">
             <tr>
-              <th class="sticky left-0 z-30 bg-slate-900 px-3.5 py-3 border-r border-slate-700 min-w-[135px] font-bold">
+              <th class="sticky left-0 z-30 bg-slate-900 px-3 py-2.5 border-r border-slate-700 min-w-[125px] font-bold">
                 Time / Slot
               </th>`;
 
       visibleClasses.forEach(cls => {
-        html += `<th class="px-3 py-2.5 border-r border-slate-700 min-w-[150px]">
+        html += `<th class="px-2.5 py-2 border-r border-slate-700 min-w-[138px]">
           <div class="font-bold text-sm text-white">${cls.name}</div>
           <div class="text-[10px] text-slate-300 font-normal">${cls.room}</div>
           <div class="text-[10px] text-indigo-300 font-medium mt-0.5">HRT: ${cls.hrt}</div>
@@ -2127,11 +2269,11 @@
       dayData.slots.forEach(slot => {
         if (slot.type === "break" || slot.type === "arrival") {
           html += `<tr class="bg-amber-50/90">
-            <td class="sticky left-0 z-10 bg-amber-100 px-3.5 py-2 border-r border-amber-200 font-bold text-amber-900">
+            <td class="sticky left-0 z-10 bg-amber-100 px-3 py-1.5 border-r border-amber-200 font-bold text-amber-900">
               <div>${slot.time}</div>
               <div class="text-[10px] uppercase tracking-wider text-amber-700">${slot.label}</div>
             </td>
-            <td colspan="${visibleClasses.length}" class="px-4 py-2 text-center font-bold text-amber-800 tracking-wide uppercase text-[11px]">
+            <td colspan="${visibleClasses.length}" class="px-4 py-1.5 text-center font-bold text-amber-800 tracking-wide uppercase text-[11px]">
               ${slot.label} (${slot.time})
             </td>
           </tr>`;
@@ -2139,7 +2281,7 @@
         }
 
         html += `<tr class="hover:bg-slate-50/70 transition">
-          <td class="sticky left-0 z-10 bg-slate-100 px-3.5 py-2.5 border-r border-slate-200 font-semibold text-slate-800">
+          <td class="sticky left-0 z-10 bg-slate-100 px-3 py-2 border-r border-slate-200 font-semibold text-slate-800">
             <div class="font-bold text-slate-900">${slot.time}</div>
             <div class="text-[11px] text-slate-500">${slot.label}</div>
           </td>`;
@@ -2152,7 +2294,7 @@
             (cell.origTeacher || "").toLowerCase().includes(searchQuery)
           );
 
-          let cellClasses = "p-2 border-r border-slate-200 align-top cursor-pointer transition hover:brightness-95 ";
+          let cellClasses = `p-1.5 border-r border-slate-200 align-top transition ${isEdit ? "cursor-pointer hover:brightness-95" : "cursor-default"} `;
           if (matchesSearch) cellClasses += "ring-2 ring-inset ring-indigo-600 bg-indigo-50/70 ";
 
           const altTagHtml = cell.altBadge
@@ -2160,7 +2302,7 @@
             : "";
 
           if (cell.status === "event") {
-            html += `<td onclick="openCellModal('${slot.id}', '${cls.id}')" class="${cellClasses} bg-fuchsia-50">
+            html += `<td onclick="handleGridCellClick('${slot.id}', '${cls.id}')" class="${cellClasses} bg-fuchsia-50">
               <div class="px-2 py-1.5 rounded-lg border border-fuchsia-300 bg-fuchsia-100/80">
                 <div class="text-[9px] font-extrabold uppercase text-fuchsia-700">🎉 Celebration / Event</div>
                 <div class="font-bold text-xs text-fuchsia-950 mt-0.5">${cell.subject}</div>
@@ -2168,7 +2310,7 @@
               </div>
             </td>`;
           } else if (cell.status === "event_shifted") {
-            html += `<td onclick="openCellModal('${slot.id}', '${cls.id}')" class="${cellClasses} bg-amber-50/70">
+            html += `<td onclick="handleGridCellClick('${slot.id}', '${cls.id}')" class="${cellClasses} bg-amber-50/70">
               <div class="px-2 py-1.5 rounded-lg border border-amber-400 bg-white">
                 <div class="flex items-center justify-between gap-1">
                   <span class="font-bold text-slate-900 text-xs">${cell.subject}</span>
@@ -2179,7 +2321,7 @@
               </div>
             </td>`;
           } else if (cell.status === "blocked_class") {
-            html += `<td onclick="openCellModal('${slot.id}', '${cls.id}')" class="${cellClasses} bg-purple-50">
+            html += `<td onclick="handleGridCellClick('${slot.id}', '${cls.id}')" class="${cellClasses} bg-purple-50">
               <div class="px-2 py-1.5 rounded-lg border border-purple-300 bg-purple-100/80">
                 <div class="text-[9px] font-extrabold uppercase text-purple-700">🚫 Class Blocked</div>
                 <div class="font-bold text-xs text-purple-950 mt-0.5">${cell.subject}</div>
@@ -2187,7 +2329,7 @@
               </div>
             </td>`;
           } else if (cell.status === "makeup") {
-            html += `<td onclick="openCellModal('${slot.id}', '${cls.id}')" class="${cellClasses} bg-indigo-50/80">
+            html += `<td onclick="handleGridCellClick('${slot.id}', '${cls.id}')" class="${cellClasses} bg-indigo-50/80">
               <div class="px-2 py-1.5 rounded-lg border border-indigo-400 bg-white shadow-2xs">
                 <div class="flex items-center justify-between gap-1">
                   <span class="font-bold text-indigo-950 text-xs">${cell.subject}</span>
@@ -2198,7 +2340,7 @@
               </div>
             </td>`;
           } else if (cell.status === "swapped") {
-            html += `<td onclick="openCellModal('${slot.id}', '${cls.id}')" class="${cellClasses} bg-sky-50/80">
+            html += `<td onclick="handleGridCellClick('${slot.id}', '${cls.id}')" class="${cellClasses} bg-sky-50/80">
               <div class="px-2 py-1.5 rounded-lg border border-sky-400 bg-white shadow-2xs">
                 <div class="flex items-center justify-between gap-1">
                   <span class="font-bold text-sky-950 text-xs">${cell.subject}</span>
@@ -2209,7 +2351,7 @@
               </div>
             </td>`;
           } else if (cell.status === "proxy") {
-            html += `<td onclick="openCellModal('${slot.id}', '${cls.id}')" class="${cellClasses} bg-emerald-50/70">
+            html += `<td onclick="handleGridCellClick('${slot.id}', '${cls.id}')" class="${cellClasses} bg-emerald-50/70">
               <div class="px-2 py-1.5 rounded-lg border border-emerald-400 bg-white shadow-2xs">
                 <div class="flex items-center justify-between gap-1">
                   <span class="font-bold text-slate-900 text-xs leading-tight">${cell.subject}</span>
@@ -2220,18 +2362,18 @@
               </div>
             </td>`;
           } else if (cell.status === "leave_unassigned") {
-            html += `<td onclick="openCellModal('${slot.id}', '${cls.id}')" class="${cellClasses} bg-rose-50">
+            html += `<td onclick="handleGridCellClick('${slot.id}', '${cls.id}')" class="${cellClasses} bg-rose-50">
               <div class="px-2 py-1.5 rounded-lg border-2 border-rose-400 bg-rose-100/70">
                 <div class="flex items-center justify-between gap-1">
                   <span class="font-bold text-rose-950 text-xs">${cell.subject}</span>
                   <span class="text-[9px] px-1.5 bg-rose-600 text-white rounded font-bold uppercase">Leave</span>
                 </div>
                 <div class="text-[11px] font-semibold text-rose-800 mt-1">Absent: ${cell.absentTeachers.join(", ")}</div>
-                <div class="text-[10px] text-rose-700 font-bold mt-0.5 underline">Click for Proxy / Swap</div>
+                ${isEdit ? `<div class="text-[10px] text-rose-700 font-bold mt-0.5 underline">Click for Proxy / Swap</div>` : ""}
               </div>
             </td>`;
           } else if (cell.status === "blocked_teacher") {
-            html += `<td onclick="openCellModal('${slot.id}', '${cls.id}')" class="${cellClasses} bg-purple-50/60">
+            html += `<td onclick="handleGridCellClick('${slot.id}', '${cls.id}')" class="${cellClasses} bg-purple-50/60">
               <div class="px-2 py-1.5 rounded-lg border border-purple-300 bg-purple-50">
                 <div class="font-bold text-slate-900 text-xs">${cell.subject}</div>
                 <div class="text-[11px] font-semibold text-purple-800 mt-0.5">🔒 ${cell.teacher}</div>
@@ -2239,7 +2381,7 @@
               </div>
             </td>`;
           } else if (cell.status === "alt_normal") {
-            html += `<td onclick="openCellModal('${slot.id}', '${cls.id}')" class="${cellClasses} bg-cyan-50/50">
+            html += `<td onclick="handleGridCellClick('${slot.id}', '${cls.id}')" class="${cellClasses} bg-cyan-50/50">
               <div class="px-2 py-1.5 rounded-lg border border-cyan-400 bg-cyan-50/80 h-full flex flex-col justify-between">
                 <div>
                   <div class="font-bold text-xs text-cyan-950 leading-snug">${cell.subject || "—"}</div>
@@ -2250,7 +2392,7 @@
             </td>`;
           } else {
             const badgeStyle = getSubjectBadgeStyle(cell.subject);
-            html += `<td onclick="openCellModal('${slot.id}', '${cls.id}')" class="${cellClasses}">
+            html += `<td onclick="handleGridCellClick('${slot.id}', '${cls.id}')" class="${cellClasses}">
               <div class="px-2 py-1.5 rounded-lg border ${badgeStyle} h-full flex flex-col justify-between">
                 <div class="font-bold text-xs leading-snug">${cell.subject || "—"}</div>
                 <div class="text-[11px] opacity-85 mt-1 font-medium">${cell.teacher || "<span class='italic opacity-50'>Self / Group</span>"}</div>
@@ -2262,7 +2404,7 @@
         html += `</tr>`;
       });
 
-      html += `</tbody></table></div>`;
+      html += `</tbody></table></div></div>`;
       container.innerHTML = html;
     }
 
@@ -2272,6 +2414,7 @@
       const workload = getTeacherDailyWorkload(weekKey, day, teacherName);
       const cap = state.maxClassesPerDay;
       const isFullLeave = dayData.leaves.some(l => l.teacher === teacherName && l.scope === "full");
+      const isEdit = state.isEditMode;
 
       let html = `<div class="p-5">
         <div class="flex flex-wrap items-center justify-between gap-4 pb-4 mb-4 border-b border-slate-200">
@@ -2280,10 +2423,12 @@
               <span>🧑‍🏫 ${teacherName}'s Schedule — ${day} (Week ${parity})</span>
               ${isFullLeave ? `<span class="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700 text-xs font-bold">On Full-Day Leave</span>` : ""}
             </h3>
-            <p class="text-xs text-slate-500 mt-0.5">
-              Daily Teaching Load (P1–P7): <strong class="${workload > cap ? "text-rose-700" : workload === cap ? "text-amber-700" : "text-emerald-700"}">${workload} / ${cap} classes</strong>
-              ${workload >= cap ? " (Max daily limit reached)" : ` (${cap - workload} slot(s) remaining under cap)`}
-            </p>
+            ${isEdit ? `
+              <p class="text-xs text-slate-500 mt-0.5">
+                Daily Teaching Load (P1–P7): <strong class="${workload > cap ? "text-rose-700" : workload === cap ? "text-amber-700" : "text-emerald-700"}">${workload} / ${cap} classes</strong>
+                ${workload >= cap ? " (Max daily limit reached)" : ` (${cap - workload} slot(s) remaining under cap)`}
+              </p>
+            ` : `<p class="text-xs text-slate-500 mt-0.5">Live daily class & duty schedule for ${day}</p>`}
           </div>
         </div>
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">`;
@@ -2319,7 +2464,7 @@
           html += `<div class="p-3.5 rounded-xl ${activity.isProxy ? "bg-emerald-50 border-emerald-300" : activity.altBadge ? "bg-cyan-50 border-cyan-300" : "bg-indigo-50/70 border-indigo-200"} border">
             <div class="flex items-center justify-between text-xs font-bold ${activity.isProxy ? "text-emerald-700" : activity.altBadge ? "text-cyan-800" : "text-indigo-700"}">
               <span>${slot.time} • ${slot.label}</span>
-              <span>${activity.isProxy ? "PROXY DUTY" : slot.type === "hrt" ? "HRT (NON-CAP)" : activity.altBadge ? activity.altBadge.toUpperCase() : "SCHEDULED"}</span>
+              <span>${activity.isProxy ? "PROXY DUTY" : slot.type === "hrt" ? "HRT" : activity.altBadge ? activity.altBadge.toUpperCase() : "SCHEDULED"}</span>
             </div>
             <div class="text-base font-bold text-slate-900 mt-1">Class ${activity.classId} — ${activity.subject}</div>
             <div class="text-xs text-slate-600 mt-0.5">${clsObj ? clsObj.room : ""}</div>
@@ -2327,9 +2472,7 @@
         } else {
           html += `<div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
             <div class="text-xs font-semibold text-slate-500">${slot.time} • ${slot.label}</div>
-            <div class="text-sm font-semibold ${workload >= cap ? "text-amber-700" : "text-emerald-700"} mt-1">
-              ${workload >= cap ? `Free Period (At ${cap}/${cap} Daily Cap)` : "✓ Free Period (Eligible for Proxy / Makeup)"}
-            </div>
+            <div class="text-sm font-semibold text-emerald-700 mt-1">✓ Free Period</div>
           </div>`;
         }
       });
@@ -3802,57 +3945,46 @@
       let dayColMap = {};
 
       rows.forEach(row => {
-        if (!Array.isArray(row) || row.length === 0) return;
+        if (!Array.isArray(row) || row.every(cell => !cell || !cell.toString().trim())) return;
         const firstCell = (row[0] || "").toString().trim();
 
-        const tMatch = firstCell.match(/^teacher\s*[:\-]\s*(.+)$/i);
-        if (tMatch) {
-          currentTeacher = tMatch[1].trim();
+        const teacherHeaderMatch = firstCell.match(/^teacher\s*[:\-]\s*(.+)$/i);
+        if (teacherHeaderMatch) {
+          currentTeacher = teacherHeaderMatch[1].trim();
           return;
         }
 
+        const possibleDays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
         const foundDays = {};
         row.forEach((cell, idx) => {
-          const val = (cell || "").toString().trim().toLowerCase();
-          if (val.startsWith("mon")) foundDays[idx] = "Monday";
-          else if (val.startsWith("tue")) foundDays[idx] = "Tuesday";
-          else if (val.startsWith("wed")) foundDays[idx] = "Wednesday";
-          else if (val.startsWith("thu")) foundDays[idx] = "Thursday";
-          else if (val.startsWith("fri")) foundDays[idx] = "Friday";
+          const val = (cell || "").toString().trim();
+          possibleDays.forEach(d => {
+            if (val.toLowerCase().startsWith(d.toLowerCase().slice(0, 3))) {
+              foundDays[idx] = d;
+            }
+          });
         });
+
         if (Object.keys(foundDays).length >= 2) {
           dayColMap = foundDays;
-          return;
-        }
-
-        if (row.length >= 5 && ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"].some(d => d.toLowerCase() === (row[1] || "").toString().trim().toLowerCase())) {
-          const tName = firstCell;
-          const dayName = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"].find(d => d.toLowerCase() === row[1].toString().trim().toLowerCase());
-          const sId = matchSlotIdFromTimeStr(row[2].toString());
-          const parsed = parseCellClassAndSubject(`${row[3]} - ${row[4]}`);
-          if (tName && dayName && sId && parsed) {
-            results.push({ teacher: tName, day: dayName, slotId: sId, classId: parsed.classId, subject: parsed.subject, altWeek: parsed.altWeek });
-          }
           return;
         }
 
         const slotId = matchSlotIdFromTimeStr(firstCell);
         if (slotId && currentTeacher && Object.keys(dayColMap).length > 0) {
           Object.entries(dayColMap).forEach(([colIdx, dayName]) => {
-            const rawVal = (row[colIdx] || "").toString().trim();
-            rawVal.split(/[;\n]/).forEach(part => {
-              const parsed = parseCellClassAndSubject(part);
-              if (parsed) {
-                results.push({
-                  teacher: currentTeacher,
-                  day: dayName,
-                  slotId,
-                  classId: parsed.classId,
-                  subject: parsed.subject,
-                  altWeek: parsed.altWeek
-                });
-              }
-            });
+            const cellVal = row[parseInt(colIdx, 10)];
+            const parsed = parseCellClassAndSubject(cellVal);
+            if (parsed) {
+              results.push({
+                teacher: currentTeacher,
+                day: dayName,
+                slotId,
+                classId: parsed.classId,
+                subject: parsed.subject,
+                altWeek: parsed.altWeek
+              });
+            }
           });
         }
       });
@@ -3863,47 +3995,42 @@
     function handleExcelFileUpload(event) {
       const file = event.target.files[0];
       if (!file) return;
-      const isCsv = file.name.toLowerCase().endsWith(".csv");
-
-      if (isCsv || typeof XLSX === "undefined") {
-        const textReader = new FileReader();
-        textReader.onload = function (e) {
-          const rows = e.target.result.split(/\r?\n/).map(line => line.split(","));
-          parsedImportEntries = parseRowsIntoEntries(rows, "");
-          renderImportPreview();
-          showToast(`Parsed ${parsedImportEntries.length} entries from ${file.name}`, "success");
-        };
-        textReader.readAsText(file);
+      if (typeof XLSX === "undefined") {
+        showToast("Spreadsheet library still loading — please use Paste Table or try again in a moment.", "warning");
         return;
       }
-
       const reader = new FileReader();
       reader.onload = function (e) {
         try {
-          const workbook = XLSX.read(new Uint8Array(e.target.result), { type: "array" });
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: "array" });
           let allEntries = [];
           workbook.SheetNames.forEach(sheetName => {
             const sheet = workbook.Sheets[sheetName];
-            const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
-            const fallback = sheetName.toLowerCase().startsWith("sheet") ? "" : sheetName.trim();
-            allEntries = allEntries.concat(parseRowsIntoEntries(rows, fallback));
+            const rows = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+            const entries = parseRowsIntoEntries(rows, sheetName);
+            allEntries = allEntries.concat(entries);
           });
           parsedImportEntries = allEntries;
           renderImportPreview();
-          showToast(`Parsed ${allEntries.length} timetable entries from ${file.name}`, "success");
+          showToast(`Parsed ${allEntries.length} class assignments from ${file.name}`, "success");
         } catch (err) {
-          showToast("Failed to read Excel file. Try saving as CSV or pasting directly.", "error");
+          showToast("Error reading Excel file. Check template format.", "error");
         }
       };
       reader.readAsArrayBuffer(file);
     }
 
     function parsePastedExcelText() {
-      const raw = document.getElementById("excel-paste-area").value;
+      const raw = document.getElementById("excel-paste-area").value.trim();
+      if (!raw) {
+        showToast("Paste your table text first.", "warning");
+        return;
+      }
       const rows = raw.split(/\r?\n/).map(line => line.split(/\t|,/));
-      parsedImportEntries = parseRowsIntoEntries(rows, "");
+      parsedImportEntries = parseRowsIntoEntries(rows, "Imported Teacher");
       renderImportPreview();
-      showToast(`Parsed ${parsedImportEntries.length} entries from pasted table`, "success");
+      showToast(`Parsed ${parsedImportEntries.length} assignments from pasted text`, "success");
     }
 
     function renderImportPreview() {
@@ -3912,23 +4039,22 @@
       const list = document.getElementById("import-preview-list");
 
       if (parsedImportEntries.length === 0) {
-        summary.textContent = "No valid Class - Subject entries detected.";
+        summary.textContent = "No valid Teacher/Time/Class entries matched. Check template format.";
         controls.classList.add("hidden");
-        list.innerHTML = `<div class="text-rose-600 font-semibold py-6 text-center">Could not parse any rows. Make sure cells follow "1-A - Math" or "9 - Science [Week A]" format.</div>`;
+        list.innerHTML = `<div class="text-rose-600 text-xs py-6 text-center">Could not detect entries. Ensure rows start with <code>Teacher: Name</code> followed by <code>Time | Monday | Tuesday...</code></div>`;
         return;
       }
 
-      const altCount = parsedImportEntries.filter(e => e.altWeek).length;
-      summary.textContent = `Ready to import ${parsedImportEntries.length} entries (${altCount} Alternate-Week A/B entries detected).`;
+      summary.textContent = `Ready to import ${parsedImportEntries.length} period assignments across ${new Set(parsedImportEntries.map(e => e.teacher)).size} teacher(s).`;
       controls.classList.remove("hidden");
 
       list.innerHTML = parsedImportEntries.slice(0, 60).map(e => `
         <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
           <div>
-            <strong class="text-slate-900">${e.teacher}</strong> • <span class="text-slate-600">${e.day} (${e.slotId})</span>
-            <div class="text-indigo-700 font-semibold mt-0.5">Class ${e.classId} — ${e.subject}</div>
+            <strong class="text-slate-900">${e.teacher}</strong> → <span class="font-bold text-indigo-700">Class ${e.classId}</span> (${e.subject})
+            ${e.altWeek ? `<span class="ml-1.5 px-1.5 py-0.2 rounded bg-cyan-100 text-cyan-900 text-[10px] font-extrabold">Week ${e.altWeek} Only</span>` : ""}
           </div>
-          ${e.altWeek ? `<span class="px-2 py-0.5 rounded bg-cyan-100 text-cyan-900 font-extrabold text-[10px]">Week ${e.altWeek} Only</span>` : `<span class="text-[10px] text-slate-400 font-semibold">Every Week</span>`}
+          <span class="text-slate-500 font-semibold">${e.day} • ${e.slotId}</span>
         </div>
       `).join("");
     }
@@ -3939,336 +4065,343 @@
 
       if (mode === "replace") {
         ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"].forEach(d => {
-          ["P1", "P2", "P3", "P4", "P5", "P6", "P7"].forEach(s => {
-            state.masterSchedule[d][s] = CLASSES.map(() => ["", ""]);
+          ["P1", "P2", "P3", "P4", "P5", "P6", "P7"].forEach(pid => {
+            state.masterSchedule[d][pid] = CLASSES.map(() => ["", ""]);
           });
         });
-        state.alternateRules = [];
       }
 
-      parsedImportEntries.forEach(e => {
-        const classIdx = CLASSES.findIndex(c => c.id === e.classId);
+      parsedImportEntries.forEach(entry => {
+        const classIdx = CLASSES.findIndex(c => c.id === entry.classId);
         if (classIdx === -1) return;
 
-        if (e.altWeek) {
-          let rule = state.alternateRules.find(r => r.day === e.day && r.slotId === e.slotId && r.classId === e.classId);
-          if (!rule) {
-            rule = {
-              id: "alt_imp_" + Date.now() + "_" + Math.random(),
-              day: e.day,
-              slotId: e.slotId,
-              classId: e.classId,
-              weekA: { active: false, subject: "", teacher: "" },
-              weekB: { active: false, subject: "", teacher: "" }
-            };
-            state.alternateRules.push(rule);
-          }
-          if (e.altWeek === "A") rule.weekA = { active: true, subject: e.subject, teacher: e.teacher };
-          if (e.altWeek === "B") rule.weekB = { active: true, subject: e.subject, teacher: e.teacher };
-        } else if (e.slotId === "S1") {
-          CLASSES[classIdx].hrt = e.teacher;
-        } else if (state.masterSchedule[e.day]?.[e.slotId]) {
-          const existing = state.masterSchedule[e.day][e.slotId][classIdx];
-          if (mode === "merge" && existing[0] === e.subject && existing[1] && !extractIndividualTeachers(existing[1]).includes(e.teacher)) {
-            existing[1] = `${existing[1]} / ${e.teacher}`;
-          } else {
-            state.masterSchedule[e.day][e.slotId][classIdx] = [e.subject, e.teacher];
-          }
+        if (entry.altWeek === "A" || entry.altWeek === "B") {
+          state.alternateRules = state.alternateRules.filter(r => !(r.day === entry.day && r.slotId === entry.slotId && r.classId === entry.classId));
+          state.alternateRules.push({
+            id: "alt_imp_" + Date.now() + "_" + Math.random(),
+            day: entry.day,
+            slotId: entry.slotId,
+            classId: entry.classId,
+            weekA: entry.altWeek === "A" ? { active: true, subject: entry.subject, teacher: entry.teacher } : { active: false, subject: "", teacher: "" },
+            weekB: entry.altWeek === "B" ? { active: true, subject: entry.subject, teacher: entry.teacher } : { active: false, subject: "", teacher: "" }
+          });
+        } else if (entry.slotId === "S1") {
+          CLASSES[classIdx].hrt = entry.teacher;
+        } else if (state.masterSchedule[entry.day]?.[entry.slotId]) {
+          state.masterSchedule[entry.day][entry.slotId][classIdx] = [entry.subject, entry.teacher];
         }
       });
 
       saveState();
       renderAll();
-      switchTab("timetable");
-      showToast(`Imported ${parsedImportEntries.length} teacher schedule entries (${mode.toUpperCase()})!`, "success");
+      showToast(`Successfully applied ${parsedImportEntries.length} imported entries (${mode})!`, "success");
     }
 
     function downloadSampleTeacherExcel() {
-      const rows = [
-        ["Teacher: Parul", "", "", "", "", ""],
+      const sampleRows = [
+        ["Teacher: Parul"],
         ["Time", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
-        ["08:00 - 09:00", "1-A - Math", "1-A - Math", "1-A - Math", "1-A - Math", "Free"],
-        ["09:20 - 10:20", "Free", "Free", "1-C - Math", "Free", "Free"],
-        ["10:20 - 11:20", "1-B - Math", "Free", "Free", "1-B - Math", "1-A - Math"],
-        ["11:20 - 12:20", "Free", "1-C - Math", "Free", "1-C - Math", "1-C - Math"],
-        ["12:50 - 01:50", "Free", "Free", "Free", "Free", "Free"],
-        ["01:50 - 02:50", "1-C - Math [Week A]", "1-B - Math", "1-B - Math", "Free", "1-B - Math"],
-        ["03:00 - 04:00", "Free", "Free", "1-A - Free play", "Free", "2-B - Free play"]
+        ["08:00 - 09:00", "1-A - Math", "1-A - Math", "1-A - Math", "1-A - Math", ""],
+        ["09:20 - 10:20", "", "", "1-C - Math [Week A]", "", ""],
+        ["10:20 - 11:20", "1-B - Math", "", "", "1-B - Math", "1-A - Math"],
+        [],
+        ["Teacher: Varsha"],
+        ["Time", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+        ["11:20 - 12:20", "9 - Science (Chem) [Week A]", "10 - Chem/Art", "", "", ""],
+        ["12:50 - 01:50", "", "", "", "", "8 - Science"]
       ];
+
       if (typeof XLSX !== "undefined") {
-        const ws = XLSX.utils.aoa_to_sheet(rows);
+        const ws = XLSX.utils.aoa_to_sheet(sampleRows);
         const wb = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(wb, ws, "Teacher_Timetable");
-        XLSX.writeFile(wb, "Sample_Teacher_Timetable_Template.xlsx");
+        XLSX.utils.book_append_sheet(wb, ws, "Teacher_Timetables");
+        XLSX.writeFile(wb, "Teacher_Wise_Timetable_Template.xlsx");
       } else {
-        const csvContent = "data:text/csv;charset=utf-8," + rows.map(r => r.join(",")).join("\n");
+        const csvContent = "data:text/csv;charset=utf-8," + sampleRows.map(r => r.join(",")).join("\n");
         const a = document.createElement("a");
         a.setAttribute("href", encodeURI(csvContent));
-        a.setAttribute("download", "Sample_Teacher_Timetable_Template.csv");
+        a.setAttribute("download", "Teacher_Wise_Timetable_Template.csv");
         document.body.appendChild(a);
         a.click();
         a.remove();
       }
+      showToast("Downloaded Teacher-Wise Template!", "success");
     }
 
     // =========================================================================
-    // 13. DAILY NOTICE REPORT, TEACHER EMAIL ALERTS & RESET
+    // 13. DAILY REPORT, WHATSAPP NOTICE & TEACHER EMAIL ALERTS
     // =========================================================================
     function updateTeacherEmail(teacherName, emailVal) {
       state.teacherEmails[teacherName] = emailVal.trim();
       saveState();
-      const savedCount = Object.values(state.teacherEmails).filter(v => v && v.includes("@")).length;
-      const lbl = document.getElementById("email-count-label");
-      if (lbl) lbl.textContent = savedCount;
+      renderTeacherEmailDirectory();
     }
 
     function autofillDemoTeacherEmails() {
       getAllUniqueTeachers().forEach(t => {
         if (!state.teacherEmails[t]) {
-          state.teacherEmails[t] = t.toLowerCase().replace(/[^a-z0-9]/g, ".") + "@school.edu";
+          const slug = t.toLowerCase().replace(/[^a-z0-9]+/g, ".").replace(/^\.|\.$/g, "");
+          state.teacherEmails[t] = `${slug}@school.edu`;
         }
       });
       saveState();
-      renderReportView();
-      showToast("Populated placeholder emails — edit any address as needed.", "info");
+      renderTeacherEmailDirectory();
+      showToast("Populated @school.edu email placeholders for all teachers!", "success");
     }
 
-    function getAffectedTeachersForDay(weekKey = state.activeWeek, day = state.currentDay) {
+    function getAffectedTeachersForCurrentDay() {
+      const weekKey = state.activeWeek;
+      const day = state.currentDay;
       const dayData = getCurrentDayData(weekKey, day);
-      const set = new Set();
-      dayData.leaves.forEach(l => set.add(l.teacher));
+      const affected = new Set();
+
+      dayData.leaves.forEach(l => affected.add(l.teacher));
       Object.values(dayData.substitutions).forEach(s => {
-        extractIndividualTeachers(s.absentTeacher).forEach(t => set.add(t));
-        extractIndividualTeachers(s.substituteTeacher).forEach(t => set.add(t));
+        extractIndividualTeachers(s.absentTeacher).forEach(t => affected.add(t));
+        extractIndividualTeachers(s.substituteTeacher).forEach(t => affected.add(t));
       });
       dayData.swaps.forEach(sw => {
-        extractIndividualTeachers(sw.teacher1).forEach(t => set.add(t));
-        extractIndividualTeachers(sw.teacher2).forEach(t => set.add(t));
+        extractIndividualTeachers(sw.teacher1).forEach(t => affected.add(t));
+        extractIndividualTeachers(sw.teacher2).forEach(t => affected.add(t));
       });
-      dayData.makeups.forEach(mk => extractIndividualTeachers(mk.teacher).forEach(t => set.add(t)));
-      dayData.teacherBlocks.forEach(b => set.add(b.teacher));
-      return Array.from(set);
+      dayData.makeups.forEach(m => extractIndividualTeachers(m.teacher).forEach(t => affected.add(t)));
+      dayData.teacherBlocks.forEach(b => affected.add(b.teacher));
+
+      return Array.from(affected);
     }
 
     function sendTeacherEmailAlerts(targetMode = "affected") {
-      const allTeachers = getAllUniqueTeachers();
-      const targetTeachers = targetMode === "affected" ? getAffectedTeachersForDay() : allTeachers;
-      const recipients = targetTeachers
-        .map(t => state.teacherEmails[t])
-        .filter(email => email && email.includes("@"));
+      const teachers = targetMode === "all" ? getAllUniqueTeachers() : getAffectedTeachersForCurrentDay();
+      if (teachers.length === 0) {
+        showToast("No affected teachers found for today's schedule changes.", "info");
+        return;
+      }
 
-      if (recipients.length === 0) {
+      const emails = teachers.map(t => state.teacherEmails[t]).filter(Boolean);
+      if (emails.length === 0) {
+        showToast("No teacher email addresses saved yet. Go to 'Report, Sync & Email' to add or autofill emails.", "warning");
         switchTab("report");
-        showToast("Please add teacher email addresses in the Teacher Email Directory first.", "warning");
         return;
       }
 
       const parity = getActiveParity();
-      const subject = encodeURIComponent(`Timetable Update & Proxy Notice — ${state.currentDay} (Week ${parity})`);
-      const noticeText = buildNoticePlainText();
+      const subject = encodeURIComponent(`Finalized Timetable & Proxy Notice — ${state.currentDay} (Week ${parity})`);
+      const noticeBody = document.getElementById("daily-report-content")?.innerText || "Please check the live school timetable for today's updates.";
       const body = encodeURIComponent(
-        `Dear Teachers,\n\nThe school timetable changes for ${state.currentDay} (Week ${parity}) have been updated and locked by the Coordinator. Please check the live timetable link and your assigned duties below:\n\n` +
-        noticeText +
-        `\n\nLive Timetable Link: ${window.location.href}\n\nRegards,\nTimetable Coordinator`
+        `Dear Teachers,\n\nThe school timetable for ${state.currentDay} (Week ${parity}) has been updated and published by the Coordinator.\n\n` +
+        `SUMMARY OF CHANGES:\n${noticeBody}\n\nThank you,\nAcademic Coordinator`
       );
 
-      const bccList = recipients.join(",");
-      window.location.href = `mailto:?bcc=${encodeURIComponent(bccList)}&subject=${subject}&body=${body}`;
-      showToast(`Opened email client with ${recipients.length} teacher email(s) in BCC!`, "success");
+      window.open(`mailto:?bcc=${encodeURIComponent(emails.join(","))}&subject=${subject}&body=${body}`, "_blank");
+      showToast(`Opened email draft for ${emails.length} teacher(s)!`, "success");
     }
 
-    function buildNoticePlainText() {
-      const weekKey = state.activeWeek;
-      const day = state.currentDay;
-      const dayData = getCurrentDayData(weekKey, day);
-      const parity = getActiveParity();
-      const cap = state.maxClassesPerDay;
-      const impacted = getImpactedPeriods(weekKey, day);
-      const activeAltRules = state.alternateRules.filter(r => r.day === day);
-
-      let text = `*DAILY TIMETABLE & SUBSTITUTION NOTICE — ${day.toUpperCase()} (${weekKey === "thisWeek" ? "THIS WEEK" : "NEXT WEEK"} • WEEK ${parity})*\n`;
-      text += `_Workload Policy: Max ${cap} Teaching Classes/Day_\n`;
-
-      if (dayData.eventConfig) {
-        text += `\n*CELEBRATION / EVENT:* ${dayData.eventConfig.name} (${dayData.eventConfig.scope === "all" ? "Whole School" : dayData.eventConfig.classIds.join(", ")})\n`;
-      }
-
-      text += `\n*1. ABSENT TEACHERS:*\n`;
-      text += dayData.leaves.length === 0 ? "• None\n" : dayData.leaves.map(l => `• ${l.teacher} (${l.scope === "full" ? "Full Day" : "Slots: " + l.slots.join(", ")}) — ${l.reason}`).join("\n") + "\n";
-
-      text += `\n*2. PROXY SUBSTITUTIONS:*\n`;
-      text += impacted.length === 0 ? "• None\n" : impacted.map(i => `• ${i.slotTime} | Class ${i.classId} | ${i.subject} (Orig: ${i.absentTeacher}) ➔ Proxy: ${i.assignment ? `${i.assignment.substituteTeacher} [${getTeacherDailyWorkload(weekKey, day, i.assignment.substituteTeacher)}/${cap}]` : "PENDING"}`).join("\n") + "\n";
-
-      if (dayData.swaps.length > 0) {
-        text += `\n*3. PERIOD SWAPS:*\n` + dayData.swaps.map(s => `• Class ${s.classId1}: ${s.day1} ${s.slotId1} (${s.subj1}) ⇄ ${s.day2} ${s.slotId2} (${s.subj2} - ${s.teacher2})`).join("\n") + "\n";
-      }
-
-      if (dayData.makeups.length > 0) {
-        text += `\n*4. SCHEDULED MAKEUP LESSONS:*\n` + dayData.makeups.map(m => `• Class ${m.classId} | ${m.slotId} | ${m.subject} (${m.teacher})`).join("\n") + "\n";
-      }
-
-      if (activeAltRules.length > 0) {
-        text += `\n*5. ALTERNATE-WEEK (WEEK ${parity}) ACTIVE RULES:*\n` + activeAltRules.map(r => {
-          const b = parity === "A" ? r.weekA : r.weekB;
-          return `• Class ${r.classId} (${r.slotId}): ${b.active ? `${b.subject} (${b.teacher || "Self"})` : "No Class / Teacher Free"}`;
-        }).join("\n") + "\n";
-      }
-
-      return text;
-    }
-
-    function renderReportView() {
-      const weekKey = state.activeWeek;
-      const day = state.currentDay;
-      const dayData = getCurrentDayData(weekKey, day);
-      const parity = getActiveParity();
-      const cap = state.maxClassesPerDay;
-      const impacted = getImpactedPeriods(weekKey, day);
-      const activeAltRules = state.alternateRules.filter(r => r.day === day);
-
-      // Populate cloud inputs
-      const fbUrl = document.getElementById("firebase-url-input");
-      const fbRoom = document.getElementById("firebase-room-input");
-      if (fbUrl && !fbUrl.value && state.cloudConfig?.url) fbUrl.value = state.cloudConfig.url;
-      if (fbRoom && state.cloudConfig?.room) fbRoom.value = state.cloudConfig.room;
-
-      // Render Teacher Email Directory
-      const allTeachers = getAllUniqueTeachers();
-      const savedCount = Object.values(state.teacherEmails).filter(v => v && v.includes("@")).length;
+    function renderTeacherEmailDirectory() {
+      const teachers = getAllUniqueTeachers();
+      const savedCount = teachers.filter(t => Boolean(state.teacherEmails[t])).length;
       const countLbl = document.getElementById("email-count-label");
-      if (countLbl) countLbl.textContent = savedCount;
+      if (countLbl) countLbl.textContent = `${savedCount}/${teachers.length}`;
 
-      const dirList = document.getElementById("teacher-email-directory-list");
-      if (dirList) {
-        dirList.innerHTML = allTeachers.map(t => `
-          <div class="flex items-center justify-between gap-2 text-xs">
-            <span class="font-semibold text-slate-800 w-28 truncate" title="${t}">${t}</span>
-            <input type="email" value="${state.teacherEmails[t] || ""}" onchange="updateTeacherEmail('${t}', this.value)" placeholder="teacher@school.edu" class="flex-1 bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500">
-          </div>
-        `).join("");
-      }
+      const list = document.getElementById("teacher-email-directory-list");
+      if (!list) return;
+      list.innerHTML = teachers.map(t => `
+        <div class="flex items-center justify-between gap-2 text-xs bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-200">
+          <span class="font-bold text-slate-800 w-28 truncate">${t}</span>
+          <input type="email" value="${state.teacherEmails[t] || ""}" placeholder="teacher@school.edu" onchange="updateTeacherEmail('${t}', this.value)" class="flex-1 bg-white border border-slate-300 rounded px-2 py-1 text-xs">
+        </div>
+      `).join("");
+    }
 
-      document.getElementById("daily-report-content").innerHTML = `
-        <div class="p-4 rounded-xl bg-slate-900 text-white flex flex-wrap items-center justify-between gap-2">
+    function renderDailyReport() {
+      const weekKey = state.activeWeek;
+      const day = state.currentDay;
+      const dayData = getCurrentDayData(weekKey, day);
+      const parity = getActiveParity();
+      const impacted = getImpactedPeriods(weekKey, day);
+      const dayAltRules = state.alternateRules.filter(r => r.day === day);
+      const container = document.getElementById("daily-report-content");
+
+      const urlInput = document.getElementById("firebase-url-input");
+      const roomInput = document.getElementById("firebase-room-input");
+      if (urlInput && !urlInput.value && state.cloudConfig?.url) urlInput.value = state.cloudConfig.url;
+      if (roomInput && state.cloudConfig?.room) roomInput.value = state.cloudConfig.room;
+
+      renderTeacherEmailDirectory();
+
+      let html = `
+        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <div class="text-xs uppercase tracking-wider text-indigo-300 font-bold">School Operations Noticeboard</div>
-            <div class="text-lg font-extrabold mt-0.5">${day} — ${weekKey === "thisWeek" ? "This Week" : "Next Week"} (Week ${parity})</div>
+            <div class="text-xs font-bold uppercase tracking-wider text-indigo-600">School Daily Operations Notice</div>
+            <div class="text-lg font-extrabold text-slate-900 mt-0.5">${day} — ${weekKey === "thisWeek" ? "This Week" : "Next Week"} (Week ${parity})</div>
           </div>
-          <div class="text-right text-xs text-slate-300">
-            <div>Daily Load Cap: <strong>Max ${cap} Classes/Day</strong></div>
-            <div>Status: <strong>${state.isLocked ? "🔒 Locked & Published" : "🔓 Draft / Editing"}</strong></div>
-          </div>
-        </div>
-
-        <div class="space-y-2">
-          <h3 class="font-bold text-slate-900 border-b pb-1">1. Absent Teachers & Leaves</h3>
-          ${dayData.leaves.length === 0
-            ? `<p class="text-slate-500 text-xs">No teachers on leave.</p>`
-            : `<ul class="list-disc pl-5 space-y-1 text-xs">${dayData.leaves.map(l => `<li><strong>${l.teacher}</strong> — ${l.scope === "full" ? "Full Day" : "Slots: " + l.slots.join(", ")} (${l.reason})</li>`).join("")}</ul>`
-          }
-        </div>
-
-        <div class="space-y-2">
-          <h3 class="font-bold text-slate-900 border-b pb-1">2. Proxy Substitutions & Workload Check</h3>
-          ${impacted.length === 0
-            ? `<p class="text-slate-500 text-xs">No proxy substitutions required.</p>`
-            : `<table class="w-full text-left border-collapse border border-slate-200 text-xs">
-                <thead class="bg-slate-100">
-                  <tr>
-                    <th class="p-2 border border-slate-200">Time</th>
-                    <th class="p-2 border border-slate-200">Class</th>
-                    <th class="p-2 border border-slate-200">Subject</th>
-                    <th class="p-2 border border-slate-200">Absent Teacher</th>
-                    <th class="p-2 border border-slate-200">Substitute Teacher (Load)</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  ${impacted.map(i => {
-                    const subLoad = i.assignment ? getTeacherDailyWorkload(weekKey, day, i.assignment.substituteTeacher) : 0;
-                    return `<tr>
-                      <td class="p-2 border border-slate-200 font-semibold">${i.slotTime}</td>
-                      <td class="p-2 border border-slate-200 font-bold">${i.classId}</td>
-                      <td class="p-2 border border-slate-200">${i.subject}</td>
-                      <td class="p-2 border border-slate-200 text-rose-700">${i.absentTeacher}</td>
-                      <td class="p-2 border border-slate-200 font-bold ${i.assignment ? "text-emerald-700" : "text-rose-600"}">
-                        ${i.assignment ? `${i.assignment.substituteTeacher} (${subLoad}/${cap})` : "UNASSIGNED"}
-                      </td>
-                    </tr>`;
-                  }).join("")}
-                </tbody>
-              </table>`
-          }
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
-            <h4 class="font-bold text-slate-900 text-xs uppercase">3. Period Swaps & Curriculum Makeups</h4>
-            ${dayData.swaps.length === 0 && dayData.makeups.length === 0
-              ? `<p class="text-xs text-slate-500">No swaps or makeups scheduled today.</p>`
-              : `<ul class="list-disc pl-4 text-xs space-y-1">
-                  ${dayData.swaps.map(s => `<li>Swap Class ${s.classId1}: ${s.day1} ${s.slotId1} (${s.subj1}) ⇄ ${s.day2} ${s.slotId2} (${s.subj2} - ${s.teacher2})</li>`).join("")}
-                  ${dayData.makeups.map(m => `<li>Makeup Class ${m.classId} (${m.slotId}): ${m.subject} by ${m.teacher}</li>`).join("")}
-                </ul>`
-            }
-          </div>
-
-          <div class="p-3.5 rounded-xl bg-cyan-50/50 border border-cyan-200 space-y-1.5">
-            <h4 class="font-bold text-cyan-950 text-xs uppercase">4. Active Week ${parity} Alternate Rules (${day})</h4>
-            ${activeAltRules.length === 0
-              ? `<p class="text-xs text-slate-500">No alternate-week rules on ${day}.</p>`
-              : `<ul class="list-disc pl-4 text-xs space-y-1">
-                  ${activeAltRules.map(r => {
-                    const b = parity === "A" ? r.weekA : r.weekB;
-                    return `<li>Class ${r.classId} (${r.slotId}): ${b.active ? `${b.subject} (${b.teacher || "Self"})` : "No Class (Teacher Free)"}</li>`;
-                  }).join("")}
-                </ul>`
-            }
+          <div class="text-xs text-slate-600 text-right">
+            <div>Status: <strong>${state.isLocked ? "🔒 Locked & Published" : "Draft / Active"}</strong></div>
+            <div>Cap: <strong>Max ${state.maxClassesPerDay} Classes/Day</strong></div>
+            <div>Generated: <strong>${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</strong></div>
           </div>
         </div>
       `;
+
+      if (dayData.eventConfig) {
+        html += `<div class="p-4 rounded-xl bg-fuchsia-50 border border-fuchsia-300">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-fuchsia-900 mb-1">🎉 Celebration / Event Schedule</h3>
+          <div class="text-xs text-fuchsia-950 font-semibold">${dayData.eventConfig.name} — Slots: ${dayData.eventConfig.slotIds.join(", ")}</div>
+        </div>`;
+      }
+
+      if (dayAltRules.length > 0) {
+        html += `<div>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-cyan-800 mb-2">🔁 Active Alternate-Week (Week ${parity}) Schedules</h3>
+          <div class="space-y-1.5">
+            ${dayAltRules.map(r => {
+              const branch = parity === "A" ? r.weekA : r.weekB;
+              const slotObj = dayData.slots.find(s => s.id === r.slotId);
+              return `<div class="p-2.5 rounded-xl bg-cyan-50 border border-cyan-200 text-xs">
+                <strong>Class ${r.classId}</strong> (${slotObj ? slotObj.time : r.slotId}): ${branch.active ? `${branch.subject} (${branch.teacher})` : "No Class — Teacher Free"}
+              </div>`;
+            }).join("")}
+          </div>
+        </div>`;
+      }
+
+      html += `<div>
+        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">1. Teachers on Leave (${dayData.leaves.length})</h3>
+        ${dayData.leaves.length === 0
+          ? `<p class="text-xs text-slate-500 italic">No teachers on leave today.</p>`
+          : `<ul class="space-y-1.5 text-xs">
+              ${dayData.leaves.map(l => `<li class="p-2.5 rounded-lg bg-rose-50 border border-rose-200">
+                <strong>${l.teacher}</strong> — ${l.scope === "full" ? "Full Day" : l.slots.join(", ")} <span class="text-slate-600">(${l.reason})</span>
+              </li>`).join("")}
+            </ul>`
+        }
+      </div>`;
+
+      html += `<div>
+        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">2. Proxy Substitutions (${impacted.length})</h3>
+        ${impacted.length === 0
+          ? `<p class="text-xs text-slate-500 italic">No proxy substitutions required today.</p>`
+          : `<div class="overflow-x-auto border border-slate-200 rounded-xl">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead class="bg-slate-100 text-slate-700 font-bold">
+                  <tr>
+                    <th class="p-2.5 border-b">Time</th>
+                    <th class="p-2.5 border-b">Class</th>
+                    <th class="p-2.5 border-b">Subject</th>
+                    <th class="p-2.5 border-b">Absent</th>
+                    <th class="p-2.5 border-b">Proxy Teacher</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                  ${impacted.map(i => `
+                    <tr>
+                      <td class="p-2.5 font-semibold">${i.slotTime}</td>
+                      <td class="p-2.5 font-bold">${i.classId}</td>
+                      <td class="p-2.5">${i.subject}</td>
+                      <td class="p-2.5 text-rose-700">${i.absentTeacher}</td>
+                      <td class="p-2.5 font-bold ${i.assignment ? "text-emerald-700" : "text-rose-600"}">
+                        ${i.assignment ? i.assignment.substituteTeacher : "⚠️ UNASSIGNED"}
+                      </td>
+                    </tr>
+                  `).join("")}
+                </tbody>
+              </table>
+            </div>`
+        }
+      </div>`;
+
+      if (dayData.swaps.length > 0 || dayData.makeups.length > 0) {
+        html += `<div>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">3. Swaps & Scheduled Curriculum Makeups</h3>
+          <div class="space-y-1.5 text-xs">
+            ${dayData.swaps.map(s => `<div class="p-2.5 rounded-lg bg-sky-50 border border-sky-200">
+              ⇄ <strong>Class ${s.classId1} (${s.day1} ${s.slotId1} ↔ ${s.day2} ${s.slotId2}):</strong> ${s.subj1} (${s.teacher1}) swapped with ${s.subj2} (${s.teacher2})
+            </div>`).join("")}
+            ${dayData.makeups.map(m => `<div class="p-2.5 rounded-lg bg-indigo-50 border border-indigo-200">
+              + <strong>Class ${m.classId} (${m.slotId}):</strong> Makeup ${m.subject} by ${m.teacher}
+            </div>`).join("")}
+          </div>
+        </div>`;
+      }
+
+      container.innerHTML = html;
     }
 
     function copyReportText() {
-      const text = buildNoticePlainText();
-      if (navigator.clipboard && window.isSecureContext) {
-        navigator.clipboard.writeText(text).then(() => showToast("Copied notice for WhatsApp!", "success")).catch(() => fallbackCopy(text));
-      } else {
-        fallbackCopy(text);
+      const weekKey = state.activeWeek;
+      const day = state.currentDay;
+      const parity = getActiveParity();
+      const dayData = getCurrentDayData(weekKey, day);
+      const impacted = getImpactedPeriods(weekKey, day);
+
+      let lines = [
+        `*SCHOOL SCHEDULE & PROXY NOTICE — ${day.toUpperCase()} (Week ${parity})*`,
+        `Status: ${state.isLocked ? "FINALIZED & PUBLISHED" : "Updated"}`,
+        ``
+      ];
+
+      if (dayData.eventConfig) {
+        lines.push(`*Event:* ${dayData.eventConfig.name} (${dayData.eventConfig.slotIds.join(", ")})`);
+        lines.push(``);
       }
+
+      lines.push(`*Teachers on Leave:*`);
+      if (dayData.leaves.length === 0) lines.push(`• None`);
+      else dayData.leaves.forEach(l => lines.push(`• ${l.teacher} (${l.scope === "full" ? "Full Day" : l.slots.join(", ")})`));
+
+      lines.push(``);
+      lines.push(`*Proxy Substitutions:*`);
+      if (impacted.length === 0) lines.push(`• None`);
+      else impacted.forEach(i => {
+        const sub = i.assignment ? i.assignment.substituteTeacher : "PENDING";
+        lines.push(`• ${i.slotTime} | Class ${i.classId} (${i.subject}): ${sub} (for ${i.absentTeacher})`);
+      });
+
+      if (dayData.swaps.length > 0) {
+        lines.push(``);
+        lines.push(`*Period Swaps:*`);
+        dayData.swaps.forEach(s => lines.push(`• Class ${s.classId1} (${s.day1} ${s.slotId1} <-> ${s.day2} ${s.slotId2}): ${s.subj1} <-> ${s.subj2}`));
+      }
+
+      if (dayData.makeups.length > 0) {
+        lines.push(``);
+        lines.push(`*Scheduled Makeup Lessons:*`);
+        dayData.makeups.forEach(m => lines.push(`• Class ${m.classId} (${m.slotId}): ${m.subject} (${m.teacher})`));
+      }
+
+      const textArea = document.createElement("textarea");
+      textArea.value = lines.join("\n");
+      document.body.appendChild(textArea);
+      textArea.select();
+      try {
+        document.execCommand("copy");
+        showToast("Copied notice for WhatsApp!", "success");
+      } catch (e) {
+        showToast("Unable to copy automatically.", "warning");
+      }
+      textArea.remove();
     }
 
-    function fallbackCopy(text) {
-      const textarea = document.createElement("textarea");
-      textarea.value = text;
-      document.body.appendChild(textarea);
-      textarea.select();
-      document.execCommand("copy");
-      textarea.remove();
-      showToast("Copied notice to clipboard!", "success");
-    }
-
+    // =========================================================================
+    // 14. RESET & GLOBAL RENDER ORCHESTRATION
+    // =========================================================================
     function openResetModal() {
-      const modal = document.getElementById("reset-modal");
-      modal.classList.remove("hidden");
-      modal.classList.add("flex");
+      const m = document.getElementById("reset-modal");
+      m.classList.remove("hidden");
+      m.classList.add("flex");
     }
 
     function closeResetModal() {
-      const modal = document.getElementById("reset-modal");
-      modal.classList.add("hidden");
-      modal.classList.remove("flex");
+      const m = document.getElementById("reset-modal");
+      m.classList.add("hidden");
+      m.classList.remove("flex");
     }
 
     function confirmResetMaster() {
       localStorage.removeItem(STORAGE_KEY);
-      state.activeWeek = "thisWeek";
-      state.thisWeekParity = "A";
-      state.currentDay = "Monday";
-      state.maxClassesPerDay = 4;
-      state.isLocked = false;
       state.masterSchedule = JSON.parse(JSON.stringify(INITIAL_MASTER_SCHEDULE));
       state.alternateRules = [];
       state.makeupQueue = [];
+      state.isLocked = false;
       state.subjectTiers = JSON.parse(JSON.stringify(DEFAULT_SUBJECT_TIERS));
       state.weeks = {
         thisWeek: createEmptyWeekData(),
@@ -4277,44 +4410,43 @@
       saveState();
       closeResetModal();
       renderAll();
-      showToast("Reset everything back to Master Timetable!", "success");
+      showToast("Reset to Master Timetable complete", "info");
     }
 
-    // =========================================================================
-    // 14. GLOBAL RENDER & INITIALIZATION
-    // =========================================================================
     function renderAll() {
       document.querySelectorAll(".current-day-label").forEach(el => el.textContent = state.currentDay);
       document.querySelectorAll(".current-parity-label").forEach(el => el.textContent = `Week ${getActiveParity()}`);
       document.querySelectorAll(".current-week-label").forEach(el => el.textContent = state.activeWeek === "thisWeek" ? "This Week" : "Next Week");
 
       updateTopStats();
-      if (state.activeTab === "timetable") renderTimetable();
-      if (state.activeTab === "leaves") renderLeavesView();
-      if (state.activeTab === "recovery") renderRecoveryView();
-      if (state.activeTab === "events") renderEventsView();
-      if (state.activeTab === "altweek") renderAltWeekView();
-      if (state.activeTab === "blocks") renderBlocksAndTimingsView();
-      if (state.activeTab === "report") renderReportView();
+      renderTimetable();
+      if (state.isEditMode) {
+        if (state.activeTab === "leaves") renderLeavesView();
+        if (state.activeTab === "recovery") renderRecoveryView();
+        if (state.activeTab === "events") renderEventsView();
+        if (state.activeTab === "altweek") renderAltWeekView();
+        if (state.activeTab === "blocks") renderBlocksAndTimingsView();
+        if (state.activeTab === "report") renderDailyReport();
+      }
     }
 
-    window.addEventListener("DOMContentLoaded", () => {
-      loadState();
-      const dropzone = document.getElementById("excel-dropzone");
-      if (dropzone) {
-        dropzone.addEventListener("dragover", e => { e.preventDefault(); dropzone.classList.add("bg-indigo-100"); });
-        dropzone.addEventListener("dragleave", () => dropzone.classList.remove("bg-indigo-100"));
-        dropzone.addEventListener("drop", e => {
-          e.preventDefault();
-          dropzone.classList.remove("bg-indigo-100");
-          if (e.dataTransfer.files.length > 0) {
-            handleExcelFileUpload({ target: { files: e.dataTransfer.files } });
-          }
-        });
+    // Keyboard Zoom Shortcuts (Ctrl + / Ctrl -)
+    document.addEventListener("keydown", function (e) {
+      if ((e.ctrlKey || e.metaKey) && (e.key === "=" || e.key === "+")) {
+        e.preventDefault();
+        changeGridZoom(10);
+      } else if ((e.ctrlKey || e.metaKey) && e.key === "-") {
+        e.preventDefault();
+        changeGridZoom(-10);
       }
-      startCloudPolling();
-      renderAll();
     });
+
+    window.onload = function () {
+      loadState();
+      startCloudPolling();
+      setFilterMode(state.filterMode || "all");
+      renderAll();
+    };
   </script>
 </body>
 </html>
